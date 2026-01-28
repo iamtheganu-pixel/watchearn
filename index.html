@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Watch & Earn</title>
+
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+<style>
+body{
+  background:#0f172a;
+  color:#fff;
+  font-family:Arial;
+  padding:20px;
+}
+.card{
+  background:#1e293b;
+  padding:20px;
+  border-radius:16px;
+  max-width:400px;
+  margin:auto;
+}
+input,button{
+  width:100%;
+  padding:12px;
+  margin:8px 0;
+  border:none;
+  border-radius:10px;
+}
+button{background:#22c55e;font-weight:bold}
+.hidden{display:none}
+</style>
+</head>
+<body>
+
+<div class="card" id="authBox">
+  <h2>Login / Register</h2>
+  <input id="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="register()">Register</button>
+  <button onclick="login()">Login</button>
+</div>
+
+<div class="card hidden" id="dashboard">
+  <h2>Welcome</h2>
+  <p>Email: <span id="userEmail"></span></p>
+  <h3>Points: <span id="points">0</span></h3>
+  <button onclick="addPoints()">+10 Points</button>
+  <button onclick="logout()">Logout</button>
+</div>
+
+<script>
+var firebaseConfig = {
+  apiKey: "AIzaSyA-bgYWGoL2WckcRGNnJJq_CR4YCs1xY",
+  authDomain: "watchearn-app.firebaseapp.com",
+  databaseURL: "https://watchearn-app-default-rtdb.firebaseio.com",
+  projectId: "watchearn-app",
+  storageBucket: "watchearn-app.appspot.com",
+  messagingSenderId: "269927320998",
+  appId: "1:269927320998:web:13317a1cc29449b981367"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.database();
+
+function register(){
+  auth.createUserWithEmailAndPassword(email.value,password.value)
+  .then(res=>{
+    db.ref("users/"+res.user.uid).set({
+      email: email.value,
+      points: 0
+    });
+    alert("Registered Successfully");
+  })
+  .catch(err=>alert(err.message));
+}
+
+function login(){
+  auth.signInWithEmailAndPassword(email.value,password.value)
+  .catch(err=>alert(err.message));
+}
+
+auth.onAuthStateChanged(user=>{
+  if(user){
+    authBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    userEmail.innerText = user.email;
+
+    db.ref("users/"+user.uid+"/points")
+    .on("value",snap=>{
+      points.innerText = snap.val();
+    });
+  }else{
+    authBox.classList.remove("hidden");
+    dashboard.classList.add("hidden");
+  }
+});
+
+function addPoints(){
+  db.ref("users/"+auth.currentUser.uid+"/points")
+  .transaction(p => (p || 0) + 10);
+}
+
+function logout(){
+  auth.signOut();
+}
+</script>
+
+</body>
+</html>
